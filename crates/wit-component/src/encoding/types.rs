@@ -1,5 +1,5 @@
 use super::EncodingState;
-use anyhow::Result;
+use anyhow::{Result, bail};
 use std::collections::HashMap;
 use wasm_encoder::*;
 use wit_parser::{
@@ -232,6 +232,10 @@ pub trait ValtypeEncoder<'a> {
                     TypeDefKind::Type(ty) => self.encode_valtype(resolve, ty)?,
                     TypeDefKind::Future(ty) => self.encode_future(resolve, ty)?,
                     TypeDefKind::Stream(ty) => self.encode_stream(resolve, ty)?,
+                    TypeDefKind::Borrow(_) => bail!(
+                        "components can't contain a `borrow<T>` of a value (yet): \
+                         there is no binary encoding, use `T` or a handle instead"
+                    ),
                     TypeDefKind::Unknown => unreachable!(),
                     TypeDefKind::Resource => {
                         let name = ty.name.as_ref().expect("resources must be named");

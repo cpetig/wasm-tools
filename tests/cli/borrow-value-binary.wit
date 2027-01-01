@@ -1,0 +1,9 @@
+// FAIL: component wit % --wasm
+
+package foo:bar;
+
+interface foo {
+  resource r {
+    latest: func() -> borrow<list<u8>>;
+  }
+}

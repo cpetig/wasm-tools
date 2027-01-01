@@ -1,0 +1,357 @@
+{
+  "worlds": [
+    {
+      "name": "w",
+      "imports": {
+        "interface-0": {
+          "interface": {
+            "id": 0
+          }
+        },
+        "interface-1": {
+          "interface": {
+            "id": 1
+          }
+        }
+      },
+      "exports": {},
+      "package": 0
+    }
+  ],
+  "interfaces": [
+    {
+      "name": "types",
+      "types": {
+        "sample": 1
+      },
+      "functions": {},
+      "package": 0
+    },
+    {
+      "name": "foo",
+      "types": {
+        "sample": 2,
+        "number": 3,
+        "numbers": 5,
+        "a": 6,
+        "both": 8,
+        "r": 9
+      },
+      "functions": {
+        "[method]r.all": {
+          "name": "[method]r.all",
+          "kind": {
+            "method": 9
+          },
+          "params": [
+            {
+              "name": "self",
+              "type": 10
+            }
+          ],
+          "result": 12
+        },
+        "[method]r.by-name": {
+          "name": "[method]r.by-name",
+          "kind": {
+            "method": 9
+          },
+          "params": [
+            {
+              "name": "self",
+              "type": 10
+            }
+          ],
+          "result": 13
+        },
+        "[method]r.same": {
+          "name": "[method]r.same",
+          "kind": {
+            "method": 9
+          },
+          "params": [
+            {
+              "name": "self",
+              "type": 10
+            }
+          ],
+          "result": 5
+        },
+        "[method]r.maybe": {
+          "name": "[method]r.maybe",
+          "kind": {
+            "method": 9
+          },
+          "params": [
+            {
+              "name": "self",
+              "type": 10
+            }
+          ],
+          "result": 16
+        },
+        "[method]r.fallible": {
+          "name": "[method]r.fallible",
+          "kind": {
+            "async-method": 9
+          },
+          "params": [
+            {
+              "name": "self",
+              "type": 10
+            },
+            {
+              "name": "index",
+              "type": "u32"
+            }
+          ],
+          "result": 17
+        },
+        "[method]r.several": {
+          "name": "[method]r.several",
+          "kind": {
+            "method": 9
+          },
+          "params": [
+            {
+              "name": "self",
+              "type": 10
+            }
+          ],
+          "result": 18
+        },
+        "[method]r.nested": {
+          "name": "[method]r.nested",
+          "kind": {
+            "method": 9
+          },
+          "params": [
+            {
+              "name": "self",
+              "type": 10
+            }
+          ],
+          "result": 8
+        },
+        "[method][get]r.property": {
+          "name": "[method][get]r.property",
+          "kind": {
+            "method-getter": 9
+          },
+          "params": [
+            {
+              "name": "self",
+              "type": 10
+            }
+          ],
+          "result": 15
+        },
+        "f": {
+          "name": "f",
+          "kind": "freestanding",
+          "params": [
+            {
+              "name": "x",
+              "type": 10
+            }
+          ],
+          "docs": {
+            "contents": "still a handle"
+          }
+        }
+      },
+      "package": 0
+    }
+  ],
+  "types": [
+    {
+      "name": null,
+      "kind": {
+        "list": "f32"
+      },
+      "owner": null
+    },
+    {
+      "name": "sample",
+      "kind": {
+        "record": {
+          "fields": [
+            {
+              "name": "channel",
+              "type": "string"
+            },
+            {
+              "name": "values",
+              "type": 0
+            }
+          ]
+        }
+      },
+      "owner": {
+        "interface": 0
+      }
+    },
+    {
+      "name": "sample",
+      "kind": {
+        "type": 1
+      },
+      "owner": {
+        "interface": 1
+      }
+    },
+    {
+      "name": "number",
+      "kind": {
+        "type": "u32"
+      },
+      "owner": {
+        "interface": 1
+      }
+    },
+    {
+      "name": null,
+      "kind": {
+        "list": "u32"
+      },
+      "owner": null
+    },
+    {
+      "name": "numbers",
+      "kind": {
+        "borrow": 4
+      },
+      "owner": {
+        "interface": 1
+      }
+    },
+    {
+      "name": "a",
+      "kind": {
+        "borrow": 3
+      },
+      "owner": {
+        "interface": 1
+      }
+    },
+    {
+      "name": null,
+      "kind": {
+        "borrow": "string"
+      },
+      "owner": null
+    },
+    {
+      "name": "both",
+      "kind": {
+        "record": {
+          "fields": [
+            {
+              "name": "name",
+              "type": 7
+            },
+            {
+              "name": "count",
+              "type": "u32"
+            }
+          ]
+        }
+      },
+      "owner": {
+        "interface": 1
+      }
+    },
+    {
+      "name": "r",
+      "kind": "resource",
+      "owner": {
+        "interface": 1
+      }
+    },
+    {
+      "name": null,
+      "kind": {
+        "handle": {
+          "borrow": 9
+        }
+      },
+      "owner": null
+    },
+    {
+      "name": null,
+      "kind": {
+        "list": 2
+      },
+      "owner": null
+    },
+    {
+      "name": null,
+      "kind": {
+        "borrow": 11
+      },
+      "owner": null
+    },
+    {
+      "name": null,
+      "kind": {
+        "borrow": 2
+      },
+      "owner": null
+    },
+    {
+      "name": null,
+      "kind": {
+        "list": "u8"
+      },
+      "owner": null
+    },
+    {
+      "name": null,
+      "kind": {
+        "borrow": 14
+      },
+      "owner": null
+    },
+    {
+      "name": null,
+      "kind": {
+        "option": 15
+      },
+      "owner": null
+    },
+    {
+      "name": null,
+      "kind": {
+        "result": {
+          "ok": 7,
+          "err": "string"
+        }
+      },
+      "owner": null
+    },
+    {
+      "name": null,
+      "kind": {
+        "tuple": {
+          "types": [
+            13,
+            "u32"
+          ]
+        }
+      },
+      "owner": null
+    }
+  ],
+  "packages": [
+    {
+      "name": "foo:bar",
+      "interfaces": {
+        "types": 0,
+        "foo": 1
+      },
+      "worlds": {
+        "w": 0
+      }
+    }
+  ]
+}

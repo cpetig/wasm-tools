@@ -1,0 +1,1 @@
+error: components can't contain a `borrow<T>` of a value (yet): there is no binary encoding, use `T` or a handle instead

@@ -283,7 +283,9 @@ impl SizeAlign {
         ty: &TypeDef,
     ) -> anyhow::Result<ElementInfo> {
         Ok(match &ty.kind {
-            TypeDefKind::Type(t) => ElementInfo::new(self.size(t), self.align(t)),
+            TypeDefKind::Type(t) | TypeDefKind::Borrow(t) => {
+                ElementInfo::new(self.size(t), self.align(t))
+            }
             TypeDefKind::FixedLengthList(t, size) => {
                 let field_align = self.align(t);
                 let field_size = self.size(t);

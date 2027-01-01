@@ -1,0 +1,17 @@
+/// RUN: component wit %
+package foo:bar;
+
+interface foo {
+  record sample {
+    values: list<f32>,
+  }
+
+  type all = borrow<list<sample>>;
+
+  resource r {
+    get-all: func() -> all;
+    latest: func() -> option<borrow<sample>>;
+  }
+
+  f: func(x: borrow<r>);
+}

@@ -1470,6 +1470,7 @@ impl WitPackageDecoder<'_> {
             | TypeDefKind::Stream(_) => {}
 
             TypeDefKind::Resource
+            | TypeDefKind::Borrow(_)
             | TypeDefKind::Record(_)
             | TypeDefKind::Enum(_)
             | TypeDefKind::Variant(_)

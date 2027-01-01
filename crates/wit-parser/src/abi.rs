@@ -396,7 +396,10 @@ impl Resolve {
             Type::String => result.push(WasmType::Pointer) && result.push(WasmType::Length),
 
             Type::Id(id) => match &self.types[*id].kind {
-                TypeDefKind::Type(t) => self.push_flat_symmetric(world, t, result, symmetric),
+                // the same as an owned value, unless a generator passes it in a different way
+                TypeDefKind::Type(t) | TypeDefKind::Borrow(t) => {
+                    self.push_flat_symmetric(world, t, result, symmetric)
+                }
 
                 TypeDefKind::Handle(_) if symmetric => result.push(WasmType::Pointer),
                 TypeDefKind::Handle(Handle::Own(_)) => result.push(WasmType::I32),

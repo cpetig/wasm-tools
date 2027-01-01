@@ -1,0 +1,7 @@
+package foo:bar;
+
+interface foo {
+  resource r {
+    x: static func() -> borrow<string>;
+  }
+}

@@ -143,6 +143,7 @@ pub trait TypeIdVisitor {
             | TypeDefKind::List(t)
             | TypeDefKind::FixedLengthList(t, ..)
             | TypeDefKind::Option(t)
+            | TypeDefKind::Borrow(t)
             | TypeDefKind::Future(Some(t))
             | TypeDefKind::Stream(Some(t)) => self.visit_type(resolve, t),
             TypeDefKind::Map(k, v) => {

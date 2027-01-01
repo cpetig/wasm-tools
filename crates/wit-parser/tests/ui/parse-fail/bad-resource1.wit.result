@@ -1,5 +1,5 @@
-expected an identifier or string, found keyword `u32`
-     --> tests/ui/parse-fail/bad-resource1.wit:4:19
+parameter `t` of function `f` contains a `borrow<T>` of a value, which is only supported in results of methods
+     --> tests/ui/parse-fail/bad-resource1.wit:4:3
       |
-    4 |   type t = borrow<u32>;
-      |                   ^--
+    4 |   f: func(t: borrow<u32>);
+      |   ^

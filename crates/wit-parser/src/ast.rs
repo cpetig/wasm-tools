@@ -804,6 +804,7 @@ enum Type<'a> {
     Map(Map<'a>),
     FixedLengthList(FixedLengthList<'a>),
     Handle(Handle<'a>),
+    Borrow(Borrow<'a>),
     Resource(Resource<'a>),
     Record(Record<'a>),
     Flags(Flags<'a>),
@@ -949,6 +950,12 @@ struct Enum<'a> {
 struct EnumCase<'a> {
     docs: Docs<'a>,
     name: Id<'a>,
+}
+
+/// `borrow<T>` where `T` isn't just a name, so it can't be a resource
+struct Borrow<'a> {
+    span: Span,
+    ty: Box<Type<'a>>,
 }
 
 struct Option_<'a> {
@@ -1599,11 +1606,20 @@ impl<'a> Type<'a> {
             }
 
             // borrow<T>
-            Some((_span, Token::Borrow)) => {
+            Some((span, Token::Borrow)) => {
                 tokens.expect(Token::LessThan)?;
-                let resource = parse_id(tokens)?;
+                // The type behind a name gets known later: either a resource or a value
+                if let Some((_, Token::Id | Token::ExplicitId)) = tokens.clone().next()? {
+                    let resource = parse_id(tokens)?;
+                    tokens.expect(Token::GreaterThan)?;
+                    return Ok(Type::Handle(Handle::Borrow { resource }));
+                }
+                let ty = Type::parse_at_depth(tokens, depth + 1)?;
                 tokens.expect(Token::GreaterThan)?;
-                Ok(Type::Handle(Handle::Borrow { resource }))
+                Ok(Type::Borrow(Borrow {
+                    span,
+                    ty: Box::new(ty),
+                }))
             }
 
             // `foo`
@@ -1642,6 +1658,7 @@ impl<'a> Type<'a> {
             Type::Map(m) => m.span,
             Type::FixedLengthList(l) => l.span,
             Type::Handle(h) => h.span(),
+            Type::Borrow(b) => b.span,
             Type::Resource(r) => r.span,
             Type::Record(r) => r.span,
             Type::Flags(f) => f.span,
@@ -2188,6 +2205,7 @@ fn type_string<'a>(ty: &Type<'a>, name: &str) -> Option<String> {
             Handle::Own { resource } => Some(resource.name.into()),
             Handle::Borrow { resource } => Some(String::from("borrow<") + &resource.name + ">"),
         },
+        Type::Borrow(b) => Some(String::from("borrow<") + &type_string(&b.ty, "").unwrap() + ">"),
         Type::Resource(r) => {
             println!("\tresource {name} {{");
             for i in r.funcs.iter() {

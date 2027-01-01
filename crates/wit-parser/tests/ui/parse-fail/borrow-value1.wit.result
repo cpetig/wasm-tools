@@ -1,0 +1,5 @@
+function `x` returns a `borrow<T>` of a value, but it isn't a method: there is no resource which limits its lifetime
+     --> tests/ui/parse-fail/borrow-value1.wit:4:3
+      |
+    4 |   x: func() -> borrow<list<u8>>;
+      |   ^

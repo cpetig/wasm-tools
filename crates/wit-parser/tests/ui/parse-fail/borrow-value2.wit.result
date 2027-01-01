@@ -1,0 +1,5 @@
+function `[static]r.x` returns a `borrow<T>` of a value, but it isn't a method: there is no resource which limits its lifetime
+     --> tests/ui/parse-fail/borrow-value2.wit:5:5
+      |
+    5 |     x: static func() -> borrow<string>;
+      |     ^

@@ -478,9 +478,9 @@ impl Resolve {
                 | TypeDefKind::Result(_)
                 | TypeDefKind::Future(_)
                 | TypeDefKind::Stream(_) => false,
-                TypeDefKind::Type(t) | TypeDefKind::FixedLengthList(t, ..) => {
-                    self.all_bits_valid(t)
-                }
+                TypeDefKind::Type(t)
+                | TypeDefKind::Borrow(t)
+                | TypeDefKind::FixedLengthList(t, ..) => self.all_bits_valid(t),
 
                 TypeDefKind::Handle(h) => match h {
                     crate::Handle::Own(_) => true,
@@ -3460,7 +3460,7 @@ pub struct Remap {
     /// the value is the `own<T>` type pointing to `T`.
     own_handles: HashMap<TypeId, TypeId>,
 
-    type_has_borrow: Vec<Option<bool>>,
+    handles: Vec<Option<Handles>>,
 }
 
 fn apply_map<T>(map: &[Option<Id<T>>], id: Id<T>, desc: &str, span: Span) -> ResolveResult<Id<T>> {
@@ -4000,11 +4000,19 @@ impl Remap {
                     }
                 }
             }
-            Option(t)
-            | List(t, ..)
-            | FixedLengthList(t, ..)
-            | Future(Some(t))
-            | Stream(Some(t)) => self.update_ty(resolve, t, span)?,
+            Option(t) | List(t, ..) | FixedLengthList(t, ..) | Borrow(t) => {
+                self.update_ty(resolve, t, span)?
+            }
+            Future(Some(t)) | Stream(Some(t)) => {
+                self.update_ty(resolve, t, span)?;
+                if self.type_handles(resolve, t).borrowed_value {
+                    return Err(ResolveError::new_semantic(
+                        span,
+                        "a `borrow<T>` of a value inside of a `stream` or `future` \
+                         is not supported, use a resource with a method which returns it",
+                    ));
+                }
+            }
             Map(k, v) => {
                 self.update_ty(resolve, k, span)?;
                 self.update_ty(resolve, v, span)?;
@@ -4031,6 +4039,23 @@ impl Remap {
             Unknown => unreachable!(),
         }
 
+        // A name of a different package was unknown before
+        if let Handle(crate::Handle::Borrow(id)) = ty.kind
+            && !points_to_resource(resolve, id)
+        {
+            ty.kind = Borrow(crate::Type::Id(id));
+        }
+        if let Borrow(t) = &ty.kind {
+            let handles = self.type_handles(resolve, t);
+            if handles != Handles::default() {
+                return Err(ResolveError::new_semantic(
+                    span,
+                    "a `borrow<T>` of a value which contains handles, streams, futures \
+                     or another `borrow<T>` is not supported",
+                ));
+            }
+        }
+
         Ok(())
     }
 
@@ -4045,16 +4070,7 @@ impl Remap {
         // just discovered was a reference to what will implicitly become an
         // `own<T>` handle. This `own` handle is implicitly allocated here
         // and handled during the merging process.
-        let mut cur = *id;
-        let points_to_resource = loop {
-            match resolve.types[cur].kind {
-                TypeDefKind::Type(Type::Id(id)) => cur = id,
-                TypeDefKind::Resource => break true,
-                _ => break false,
-            }
-        };
-
-        if points_to_resource {
+        if points_to_resource(resolve, *id) {
             *id = *self.own_handles.entry(*id).or_insert_with(|| {
                 resolve.types.alloc(TypeDef {
                     name: None,
@@ -4132,12 +4148,42 @@ impl Remap {
             self.update_ty(resolve, ty, span)?;
         }
 
+        for param in func.params.iter() {
+            if self.type_handles(resolve, &param.ty).borrowed_value {
+                return Err(ResolveError::new_semantic(
+                    span,
+                    format!(
+                        "parameter `{}` of function `{}` contains a `borrow<T>` of a value, \
+                         which is only supported in results of methods",
+                        param.name, func.name,
+                    ),
+                ));
+            }
+        }
         if let Some(ty) = &func.result {
-            if self.type_has_borrow(resolve, ty) {
+            let handles = self.type_handles(resolve, ty);
+            if handles.borrowed_handle {
                 return Err(ResolveError::new_semantic(
                     span,
                     format!(
                         "function `{}` returns a type which contains a `borrow<T>` which is not supported",
+                        func.name,
+                    ),
+                ));
+            }
+            // the value belongs to the resource
+            let has_self = matches!(
+                func.kind,
+                FunctionKind::Method(_)
+                    | FunctionKind::AsyncMethod(_)
+                    | FunctionKind::MethodGetter(_)
+            );
+            if handles.borrowed_value && !has_self {
+                return Err(ResolveError::new_semantic(
+                    span,
+                    format!(
+                        "function `{}` returns a `borrow<T>` of a value, but it isn't a method: \
+                         there is no resource which limits its lifetime",
                         func.name,
                     ),
                 ));
@@ -4469,56 +4515,95 @@ impl Remap {
         }
     }
 
-    fn type_has_borrow(&mut self, resolve: &Resolve, ty: &Type) -> bool {
+    /// Kinds of handles which are (transitively) part of a type
+    fn type_handles(&mut self, resolve: &Resolve, ty: &Type) -> Handles {
         let id = match ty {
             Type::Id(id) => *id,
-            _ => return false,
+            Type::ErrorContext => return Handles::OWNED,
+            _ => return Handles::default(),
         };
 
-        if let Some(Some(has_borrow)) = self.type_has_borrow.get(id.index()) {
-            return *has_borrow;
+        if let Some(Some(handles)) = self.handles.get(id.index()) {
+            return *handles;
         }
 
-        let result = self.typedef_has_borrow(resolve, &resolve.types[id]);
-        if self.type_has_borrow.len() <= id.index() {
-            self.type_has_borrow.resize(id.index() + 1, None);
+        let result = self.typedef_handles(resolve, &resolve.types[id]);
+        if self.handles.len() <= id.index() {
+            self.handles.resize(id.index() + 1, None);
         }
-        self.type_has_borrow[id.index()] = Some(result);
+        self.handles[id.index()] = Some(result);
         result
     }
 
-    fn typedef_has_borrow(&mut self, resolve: &Resolve, ty: &TypeDef) -> bool {
+    fn typedef_handles(&mut self, resolve: &Resolve, ty: &TypeDef) -> Handles {
+        let mut all = |types: &mut dyn Iterator<Item = &Type>| {
+            types.fold(Handles::default(), |a, ty| {
+                a.union(self.type_handles(resolve, ty))
+            })
+        };
         match &ty.kind {
-            TypeDefKind::Type(t) => self.type_has_borrow(resolve, t),
-            TypeDefKind::Variant(v) => v
-                .cases
-                .iter()
-                .filter_map(|case| case.ty.as_ref())
-                .any(|ty| self.type_has_borrow(resolve, ty)),
-            TypeDefKind::Handle(Handle::Borrow(_)) => true,
-            TypeDefKind::Handle(Handle::Own(_)) => false,
-            TypeDefKind::Resource => false,
-            TypeDefKind::Record(r) => r
-                .fields
-                .iter()
-                .any(|case| self.type_has_borrow(resolve, &case.ty)),
-            TypeDefKind::Flags(_) => false,
-            TypeDefKind::Tuple(t) => t.types.iter().any(|t| self.type_has_borrow(resolve, t)),
-            TypeDefKind::Enum(_) => false,
-            TypeDefKind::List(ty)
+            TypeDefKind::Type(ty)
+            | TypeDefKind::List(ty)
             | TypeDefKind::FixedLengthList(ty, ..)
-            | TypeDefKind::Future(Some(ty))
-            | TypeDefKind::Stream(Some(ty))
-            | TypeDefKind::Option(ty) => self.type_has_borrow(resolve, ty),
-            TypeDefKind::Map(k, v) => {
-                self.type_has_borrow(resolve, k) || self.type_has_borrow(resolve, v)
+            | TypeDefKind::Option(ty) => self.type_handles(resolve, ty),
+            TypeDefKind::Map(k, v) => all(&mut [k, v].into_iter()),
+            TypeDefKind::Variant(v) => all(&mut v.cases.iter().filter_map(|case| case.ty.as_ref())),
+            TypeDefKind::Record(r) => all(&mut r.fields.iter().map(|field| &field.ty)),
+            TypeDefKind::Tuple(t) => all(&mut t.types.iter()),
+            TypeDefKind::Result(r) => all(&mut r.ok.iter().chain(&r.err)),
+            TypeDefKind::Future(ty) | TypeDefKind::Stream(ty) => {
+                all(&mut ty.iter()).union(Handles::OWNED)
             }
-            TypeDefKind::Result(r) => [&r.ok, &r.err]
-                .iter()
-                .filter_map(|t| t.as_ref())
-                .any(|t| self.type_has_borrow(resolve, t)),
-            TypeDefKind::Future(None) | TypeDefKind::Stream(None) => false,
+            TypeDefKind::Handle(Handle::Borrow(_)) => Handles {
+                borrowed_handle: true,
+                ..Handles::default()
+            },
+            TypeDefKind::Borrow(ty) => self.type_handles(resolve, ty).union(Handles {
+                borrowed_value: true,
+                ..Handles::default()
+            }),
+            // the latter is a reference to a type which becomes `own<T>`
+            TypeDefKind::Handle(Handle::Own(_)) | TypeDefKind::Resource => Handles::OWNED,
+            TypeDefKind::Flags(_) | TypeDefKind::Enum(_) => Handles::default(),
             TypeDefKind::Unknown => unreachable!(),
+        }
+    }
+}
+
+/// Kinds of handles which are part of a type
+#[derive(Clone, Copy, Default, PartialEq)]
+struct Handles {
+    /// `borrow<T>` of a resource
+    borrowed_handle: bool,
+    /// `borrow<T>` of a value
+    borrowed_value: bool,
+    /// `own<T>`, `stream`, `future` and `error-context`
+    owned: bool,
+}
+
+impl Handles {
+    const OWNED: Self = Handles {
+        borrowed_handle: false,
+        borrowed_value: false,
+        owned: true,
+    };
+
+    fn union(self, other: Self) -> Self {
+        Handles {
+            borrowed_handle: self.borrowed_handle || other.borrowed_handle,
+            borrowed_value: self.borrowed_value || other.borrowed_value,
+            owned: self.owned || other.owned,
+        }
+    }
+}
+
+/// Is this a resource, or another name for one?
+fn points_to_resource(resolve: &Resolve, mut id: TypeId) -> bool {
+    loop {
+        match resolve.types[id].kind {
+            TypeDefKind::Type(Type::Id(next)) => id = next,
+            TypeDefKind::Resource => break true,
+            _ => break false,
         }
     }
 }

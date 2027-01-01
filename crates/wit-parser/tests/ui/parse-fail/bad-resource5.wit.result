@@ -1,5 +1,5 @@
-type `t` used in a handle must be a resource
-     --> tests/ui/parse-fail/bad-resource5.wit:6:19
+a `borrow<T>` of a value which contains handles, streams, futures or another `borrow<T>` is not supported
+     --> tests/ui/parse-fail/bad-resource5.wit:6:8
       |
     6 |   type b = borrow<t>;
-      |                   ^
+      |        ^

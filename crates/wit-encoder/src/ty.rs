@@ -23,6 +23,8 @@ pub enum Type {
     Char,
     String,
     Borrow(Ident),
+    /// `borrow<T>` of a value instead of a resource
+    BorrowValue(Box<Type>),
     Option(Box<Type>),
     Result(Box<Result_>),
     List(Box<Type>),
@@ -38,6 +40,9 @@ pub enum Type {
 impl Type {
     pub fn borrow(name: impl Into<Ident>) -> Self {
         Type::Borrow(name.into())
+    }
+    pub fn borrow_value(type_: Type) -> Self {
+        Type::BorrowValue(Box::new(type_))
     }
     pub fn option(type_: Type) -> Self {
         Type::Option(Box::new(type_))
@@ -115,6 +120,9 @@ impl Display for Type {
             Type::String => write!(f, "string"),
             Type::Named(name) => write!(f, "{name}"),
             Type::Borrow(type_) => {
+                write!(f, "borrow<{type_}>")
+            }
+            Type::BorrowValue(type_) => {
                 write!(f, "borrow<{type_}>")
             }
             Type::Option(type_) => {

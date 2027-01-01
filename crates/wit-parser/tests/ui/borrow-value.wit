@@ -1,0 +1,39 @@
+package foo:bar;
+
+interface types {
+  record sample {
+    channel: string,
+    values: list<f32>,
+  }
+}
+
+interface foo {
+  use types.{sample};
+
+  type number = u32;
+  type numbers = borrow<list<u32>>;
+  type a = borrow<number>;
+
+  record both {
+    name: borrow<string>,
+    count: u32,
+  }
+
+  resource r {
+    all: func() -> borrow<list<sample>>;
+    by-name: func() -> borrow<sample>;
+    same: func() -> numbers;
+    maybe: func() -> option<borrow<list<u8>>>;
+    fallible: async func(index: u32) -> result<borrow<string>, string>;
+    several: func() -> tuple<borrow<sample>, u32>;
+    nested: func() -> both;
+    property: get() -> borrow<list<u8>>;
+  }
+
+  // still a handle
+  f: func(x: borrow<r>);
+}
+
+world w {
+  import foo;
+}

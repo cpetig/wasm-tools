@@ -1,0 +1,9 @@
+package some:dep;
+
+interface foo {
+  resource r;
+  record sample {
+    values: list<f32>,
+  }
+  type alias = sample;
+}

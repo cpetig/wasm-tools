@@ -687,6 +687,19 @@ pub enum TypeDefKind {
     FixedLengthList(Type, u32),
     Future(Option<Type>),
     Stream(Option<Type>),
+
+    /// `borrow<T>` where `T` is a value and not a resource (see
+    /// [`Handle::Borrow`] for the latter).
+    ///
+    /// This is only valid in the result of a method: the resource keeps the
+    /// value, so the receiver can look at it without getting a copy until it
+    /// drops the result, and the resource can't be dropped before. Without
+    /// support for this an owned copy (`T`) is an equivalent replacement.
+    ///
+    /// Note that this is an experimental extension, components don't have a
+    /// binary encoding for it.
+    Borrow(Type),
+
     Type(Type),
 
     /// This represents a type of unknown structure imported from a foreign
@@ -717,6 +730,7 @@ impl TypeDefKind {
             TypeDefKind::FixedLengthList(..) => "fixed-length list",
             TypeDefKind::Future(_) => "future",
             TypeDefKind::Stream(_) => "stream",
+            TypeDefKind::Borrow(_) => "borrow",
             TypeDefKind::Type(_) => "type",
             TypeDefKind::Unknown => "unknown",
         }
@@ -1579,6 +1593,7 @@ fn find_futures_and_streams(resolve: &Resolve, ty: Type, results: &mut Vec<TypeI
         TypeDefKind::Option(ty)
         | TypeDefKind::List(ty)
         | TypeDefKind::FixedLengthList(ty, ..)
+        | TypeDefKind::Borrow(ty)
         | TypeDefKind::Type(ty) => {
             find_futures_and_streams(resolve, *ty, results);
         }

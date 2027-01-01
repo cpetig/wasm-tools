@@ -83,6 +83,7 @@ pub struct Resolver<'a> {
 enum Key {
     Variant(Vec<(String, Option<Type>)>),
     BorrowHandle(TypeId),
+    BorrowValue(Type),
     Record(Vec<(String, Type)>),
     Flags(Vec<String>),
     Tuple(Vec<Type>),
@@ -1291,12 +1292,13 @@ impl<'a> Resolver<'a> {
                 let ty = self.resolve_type(&list.ty, stability)?;
                 TypeDefKind::FixedLengthList(ty, list.size)
             }
-            ast::Type::Handle(handle) => TypeDefKind::Handle(match handle {
-                ast::Handle::Own { resource } => Handle::Own(self.validate_resource(resource)?),
-                ast::Handle::Borrow { resource } => {
-                    Handle::Borrow(self.validate_resource(resource)?)
-                }
-            }),
+            ast::Type::Handle(ast::Handle::Own { resource }) => {
+                TypeDefKind::Handle(Handle::Own(self.validate_resource(resource)?))
+            }
+            ast::Type::Handle(ast::Handle::Borrow { resource }) => self.resolve_borrow(resource)?,
+            ast::Type::Borrow(borrow) => {
+                TypeDefKind::Borrow(self.resolve_type(&borrow.ty, stability)?)
+            }
             ast::Type::Resource(_) => TypeDefKind::Resource,
             ast::Type::Record(record) => {
                 if record.fields.is_empty() {
@@ -1448,6 +1450,23 @@ impl<'a> Resolver<'a> {
         }
     }
 
+    /// `borrow<name>` is either a handle of a resource or a borrowed value
+    fn resolve_borrow(&mut self, name: &ast::Id<'_>) -> ParseResult<TypeDefKind> {
+        let id = self.resolve_type_name(name)?;
+        let mut cur = id;
+        loop {
+            match self.types[cur].kind {
+                TypeDefKind::Type(Type::Id(ty)) => cur = ty,
+                // `Unknown` belongs to a different package, `Remap` changes this to a value if it
+                // isn't a resource.
+                TypeDefKind::Resource | TypeDefKind::Unknown => {
+                    break Ok(TypeDefKind::Handle(Handle::Borrow(id)));
+                }
+                _ => break Ok(TypeDefKind::Borrow(Type::Id(id))),
+            }
+        }
+    }
+
     /// If `stability` is `Stability::Unknown`, recursively inspect the
     /// specified `kind` until we either bottom out or find a type which has a
     /// stability that's _not_ unknown.  If we find such a type, return a clone
@@ -1485,6 +1504,7 @@ impl<'a> Resolver<'a> {
                 TypeDefKind::Tuple(t) => t.types.iter().find_map(|ty| find_in_type(types, *ty)),
                 TypeDefKind::List(ty)
                 | TypeDefKind::FixedLengthList(ty, _)
+                | TypeDefKind::Borrow(ty)
                 | TypeDefKind::Option(ty) => find_in_type(types, *ty),
                 TypeDefKind::Map(k, v) => {
                     find_in_type(types, *k).or_else(|| find_in_type(types, *v))
@@ -1559,6 +1579,7 @@ impl<'a> Resolver<'a> {
                     .collect::<Vec<_>>(),
             ),
             TypeDefKind::Handle(Handle::Borrow(h)) => Key::BorrowHandle(*h),
+            TypeDefKind::Borrow(ty) => Key::BorrowValue(*ty),
             // An anonymous `own<T>` type is the same as a reference to the type
             // `T`, so avoid creating anonymous type and return that here
             // directly. Note that this additionally avoids creating distinct
@@ -2073,6 +2094,7 @@ fn collect_deps<'a>(ty: &ast::Type<'a>, deps: &mut Vec<ast::Id<'a>>) {
             }
         }
         ast::Type::Option(ast::Option_ { ty, .. })
+        | ast::Type::Borrow(ast::Borrow { ty, .. })
         | ast::Type::List(ast::List { ty, .. })
         | ast::Type::FixedLengthList(ast::FixedLengthList { ty, .. }) => collect_deps(ty, deps),
         ast::Type::Map(ast::Map { key, value, .. }) => {

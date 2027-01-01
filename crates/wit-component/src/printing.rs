@@ -661,6 +661,12 @@ impl<O: Output> WitPrinter<O> {
                         self.output.push_str(&format!(", {}", *size));
                         self.output.generic_args_end();
                     }
+                    TypeDefKind::Borrow(ty) => {
+                        self.output.ty("borrow", TypeKind::BuiltIn);
+                        self.output.generic_args_start();
+                        self.print_type_name(resolve, ty)?;
+                        self.output.generic_args_end();
+                    }
                     TypeDefKind::Type(ty) => self.print_type_name(resolve, ty)?,
                     TypeDefKind::Future(ty) => {
                         if let Some(ty) = ty {
@@ -840,6 +846,9 @@ impl<O: Output> WitPrinter<O> {
                     }
                     TypeDefKind::FixedLengthList(inner, size) => {
                         self.declare_fixed_length_list(resolve, ty.name.as_deref(), inner, *size)?
+                    }
+                    TypeDefKind::Borrow(inner) => {
+                        self.declare_borrow(resolve, ty.name.as_deref(), inner)?
                     }
                     TypeDefKind::Type(inner) => match ty.name.as_deref() {
                         Some(name) => {
@@ -1049,6 +1058,22 @@ impl<O: Output> WitPrinter<O> {
             self.output.str(">");
             self.output.semicolon();
             return Ok(());
+        }
+
+        Ok(())
+    }
+
+    fn declare_borrow(&mut self, resolve: &Resolve, name: Option<&str>, ty: &Type) -> Result<()> {
+        if let Some(name) = name {
+            self.output.keyword("type");
+            self.output.str(" ");
+            self.print_name_type(name, TypeKind::TypeName);
+            self.output.str(" = ");
+            self.output.ty("borrow", TypeKind::BuiltIn);
+            self.output.str("<");
+            self.print_type_name(resolve, ty)?;
+            self.output.str(">");
+            self.output.semicolon();
         }
 
         Ok(())

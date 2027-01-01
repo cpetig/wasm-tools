@@ -1010,6 +1010,7 @@ impl Adapter {
                 });
                 metadata::Type::Map(index)
             }
+            TypeDefKind::Borrow(_) => todo!("`borrow<T>` of a value"),
             TypeDefKind::Unknown => unreachable!(),
         };
         self.type_map.insert(id, result);

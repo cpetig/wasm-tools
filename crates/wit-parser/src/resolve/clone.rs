@@ -146,6 +146,7 @@ impl<'a> Cloner<'a> {
                 self.type_id(ty);
             }
             TypeDefKind::Option(ty)
+            | TypeDefKind::Borrow(ty)
             | TypeDefKind::List(ty)
             | TypeDefKind::FixedLengthList(ty, ..) => {
                 self.ty(ty);

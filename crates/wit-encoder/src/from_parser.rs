@@ -255,6 +255,10 @@ impl<'a> Converter<'a> {
                         let output = self.handle_to_type(handle);
                         TypeDefKind::Type(output)
                     }
+                    wit_parser::TypeDefKind::Borrow(ty) => {
+                        let output = Type::borrow_value(self.convert_type(ty));
+                        TypeDefKind::Type(output)
+                    }
                     wit_parser::TypeDefKind::Result(result) => {
                         let output = Type::result(self.convert_result(result));
                         TypeDefKind::Type(output)
@@ -319,6 +323,9 @@ impl<'a> Converter<'a> {
                             Type::fixed_length_list(self.convert_type(type_), *size)
                         }
                         wit_parser::TypeDefKind::Handle(handle) => self.handle_to_type(handle),
+                        wit_parser::TypeDefKind::Borrow(type_) => {
+                            Type::borrow_value(self.convert_type(type_))
+                        }
                         wit_parser::TypeDefKind::Future(type_) => {
                             Type::future(self.convert_option_type(type_))
                         }

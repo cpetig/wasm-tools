@@ -1081,6 +1081,7 @@ impl<'a> FunctionCompiler<'a> {
 
             // Should not be possible to hit during lowering.
             TypeDefKind::Resource => unreachable!(),
+            TypeDefKind::Borrow(_) => todo!("`borrow<T>` of a value"),
             TypeDefKind::Unknown => unreachable!(),
         }
     }
@@ -1614,6 +1615,7 @@ impl<'a> FunctionCompiler<'a> {
 
             // Should not be possible to hit during lifting.
             TypeDefKind::Resource => unreachable!(),
+            TypeDefKind::Borrow(_) => todo!("`borrow<T>` of a value"),
             TypeDefKind::Unknown => unreachable!(),
         }
     }

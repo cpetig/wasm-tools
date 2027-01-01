@@ -1,5 +1,5 @@
-type `foo` used in a handle must be a resource
-     --> tests/ui/parse-fail/bad-resource4.wit:5:19
+parameter `t` of function `f` contains a `borrow<T>` of a value, which is only supported in results of methods
+     --> tests/ui/parse-fail/bad-resource4.wit:5:3
       |
-    5 |   type t = borrow<foo>;
-      |                   ^--
+    5 |   f: func(t: borrow<foo>);
+      |   ^

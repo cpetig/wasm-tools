@@ -1,0 +1,198 @@
+{
+  "worlds": [],
+  "interfaces": [
+    {
+      "name": "foo",
+      "types": {
+        "r": 0,
+        "sample": 2,
+        "alias": 3
+      },
+      "functions": {},
+      "package": 0
+    },
+    {
+      "name": "foo",
+      "types": {
+        "r": 4,
+        "sample": 5,
+        "alias": 6,
+        "t1": 7,
+        "t2": 8,
+        "t3": 9,
+        "owner": 10
+      },
+      "functions": {
+        "[method]owner.get-sample": {
+          "name": "[method]owner.get-sample",
+          "kind": {
+            "method": 10
+          },
+          "params": [
+            {
+              "name": "self",
+              "type": 11
+            },
+            {
+              "name": "other",
+              "type": 12
+            }
+          ],
+          "result": 13
+        }
+      },
+      "package": 1
+    }
+  ],
+  "types": [
+    {
+      "name": "r",
+      "kind": "resource",
+      "owner": {
+        "interface": 0
+      }
+    },
+    {
+      "name": null,
+      "kind": {
+        "list": "f32"
+      },
+      "owner": null
+    },
+    {
+      "name": "sample",
+      "kind": {
+        "record": {
+          "fields": [
+            {
+              "name": "values",
+              "type": 1
+            }
+          ]
+        }
+      },
+      "owner": {
+        "interface": 0
+      }
+    },
+    {
+      "name": "alias",
+      "kind": {
+        "type": 2
+      },
+      "owner": {
+        "interface": 0
+      }
+    },
+    {
+      "name": "r",
+      "kind": {
+        "type": 0
+      },
+      "owner": {
+        "interface": 1
+      }
+    },
+    {
+      "name": "sample",
+      "kind": {
+        "type": 2
+      },
+      "owner": {
+        "interface": 1
+      }
+    },
+    {
+      "name": "alias",
+      "kind": {
+        "type": 3
+      },
+      "owner": {
+        "interface": 1
+      }
+    },
+    {
+      "name": "t1",
+      "kind": {
+        "handle": {
+          "borrow": 4
+        }
+      },
+      "owner": {
+        "interface": 1
+      },
+      "docs": {
+        "contents": "this is a handle"
+      }
+    },
+    {
+      "name": "t2",
+      "kind": {
+        "borrow": 5
+      },
+      "owner": {
+        "interface": 1
+      },
+      "docs": {
+        "contents": "these are borrowed values"
+      }
+    },
+    {
+      "name": "t3",
+      "kind": {
+        "borrow": 6
+      },
+      "owner": {
+        "interface": 1
+      }
+    },
+    {
+      "name": "owner",
+      "kind": "resource",
+      "owner": {
+        "interface": 1
+      }
+    },
+    {
+      "name": null,
+      "kind": {
+        "handle": {
+          "borrow": 10
+        }
+      },
+      "owner": null
+    },
+    {
+      "name": null,
+      "kind": {
+        "handle": {
+          "borrow": 4
+        }
+      },
+      "owner": null
+    },
+    {
+      "name": null,
+      "kind": {
+        "borrow": 5
+      },
+      "owner": null
+    }
+  ],
+  "packages": [
+    {
+      "name": "some:dep",
+      "interfaces": {
+        "foo": 0
+      },
+      "worlds": {}
+    },
+    {
+      "name": "foo:bar",
+      "interfaces": {
+        "foo": 1
+      },
+      "worlds": {}
+    }
+  ]
+}

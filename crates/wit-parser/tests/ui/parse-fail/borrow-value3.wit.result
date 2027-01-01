@@ -1,0 +1,5 @@
+parameter `a` of function `[method]r.x` contains a `borrow<T>` of a value, which is only supported in results of methods
+     --> tests/ui/parse-fail/borrow-value3.wit:5:5
+      |
+    5 |     x: func(a: borrow<list<u8>>);
+      |     ^

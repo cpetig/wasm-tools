@@ -1,0 +1,15 @@
+package foo:bar;
+
+interface foo {
+  use some:dep/foo.{r, sample, alias};
+
+  // this is a handle
+  type t1 = borrow<r>;
+  // these are borrowed values
+  type t2 = borrow<sample>;
+  type t3 = borrow<alias>;
+
+  resource owner {
+    get-sample: func(other: borrow<r>) -> borrow<sample>;
+  }
+}
